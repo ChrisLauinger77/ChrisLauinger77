@@ -1,7 +1,6 @@
 # NAME                  INSTALLATIONSQUELLE
 keep-awake              hichamboushaba/keep-awake
 open-with               stv1024/open-with
-paseo-browser           js2me/browser
 pr-assist               pjhoberman/pr-assist
 quick-chat              npm:@5h0ov/paseo-quick-chat
 usage-auto-resume       babo-jeonguk/usage-auto-resume
