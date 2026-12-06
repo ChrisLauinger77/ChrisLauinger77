@@ -132,19 +132,6 @@
       "groupName": "Windows API crates"
     },
     {
-      "description": "Keep windows-core below 0.100 until a matching windows crate is available; review future paired updates together",
-      "matchManagers": [
-        "cargo"
-      ],
-      "matchDatasources": [
-        "crate"
-      ],
-      "matchPackageNames": [
-        "windows-core"
-      ],
-      "allowedVersions": "<0.100.0"
-    },
-    {
       "description": "Keep GTK aligned with Tauri/Wry gtk-rs; defer breaking 0.x minor and major updates until stack-compatible, then require a Linux native build and graphical notification/tray/browser/lifecycle smoke tests",
       "matchManagers": [
         "cargo"
