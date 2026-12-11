@@ -1,0 +1,140 @@
+name: GNOME Extension Release
+
+# Reusable release workflow for the GNOME Shell extensions of ChrisLauinger77.
+# Documentation: docs/gnome-extension-release.md
+# Callers reference it by full commit SHA, for example:
+#   uses: ChrisLauinger77/ChrisLauinger77/.github/workflows/gnome-extension-release.yml@<sha> # v1.0.0
+
+on:
+    workflow_call:
+        inputs:
+            build-script:
+                description: "Build script that supports the zip command, e.g. ./smartautomoveng.sh"
+                type: string
+                required: true
+            extension-uuid:
+                description: "Extension UUID; the ZIP is <uuid>.shell-extension.zip and metadata lives in <uuid>/metadata.json"
+                type: string
+                required: true
+            do-ego-upload:
+                description: "Upload to extensions.gnome.org when no GitHub release is created (manual runs)"
+                type: boolean
+                default: false
+            run-version-check:
+                description: "Run <build-script> check-version before building"
+                type: boolean
+                default: false
+            check-tag-version:
+                description: "On tag pushes, require the tag to equal v + version-name from metadata.json"
+                type: boolean
+                default: false
+        secrets:
+            EGO_USERNAME:
+                description: "extensions.gnome.org user name"
+                required: true
+            EGO_PASSWORD:
+                description: "extensions.gnome.org password"
+                required: true
+
+permissions:
+    contents: read
+
+env:
+    ARTIFACT_NAME: "extension-build"
+    EXTENSION_ZIP: "${{ inputs.extension-uuid }}.shell-extension.zip"
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  persist-credentials: false
+
+            - name: Install packaging dependencies
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y gnome-shell gettext libglib2.0-bin dbus jq unzip
+
+            - name: Check version consistency
+              if: inputs.run-version-check
+              env:
+                  BUILD_SCRIPT: ${{ inputs.build-script }}
+              run: |
+                  "$BUILD_SCRIPT" check-version
+
+            - name: Check tag matches metadata version-name
+              if: inputs.check-tag-version && github.event_name == 'push' && github.ref_type == 'tag'
+              env:
+                  EXTENSION_UUID: ${{ inputs.extension-uuid }}
+              run: |
+                  release_version=$(jq -er '.["version-name"] | strings' "$EXTENSION_UUID/metadata.json")
+                  if [[ "$GITHUB_REF_NAME" != "v$release_version" ]]; then
+                    echo "::error::Tag $GITHUB_REF_NAME must be v$release_version to match $EXTENSION_UUID/metadata.json."
+                    exit 1
+                  fi
+                  echo "Tag $GITHUB_REF_NAME matches version-name $release_version."
+
+            - name: Build extension
+              env:
+                  BUILD_SCRIPT: ${{ inputs.build-script }}
+              run: |
+                  dbus-run-session -- "$BUILD_SCRIPT" zip
+
+            - name: Verify build output
+              run: |
+                  test -f "$EXTENSION_ZIP"
+                  unzip -tq "$EXTENSION_ZIP"
+
+            - name: Upload build artifact
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+              with:
+                  name: ${{ env.ARTIFACT_NAME }}
+                  path: ${{ env.EXTENSION_ZIP }}
+                  if-no-files-found: error
+
+    release:
+        needs: build
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - name: Download build artifact
+              uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+              with:
+                  name: ${{ env.ARTIFACT_NAME }}
+
+            - name: Create GitHub release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  RELEASE_TAG: ${{ github.ref_name }}
+              run: |
+                  gh release create "$RELEASE_TAG" \
+                    --verify-tag \
+                    --generate-notes \
+                    "$EXTENSION_ZIP"
+
+    ego:
+        needs: [build, release]
+        # A manual run creates no GitHub release, so it uploads only when asked to.
+        if: >-
+            ${{ !cancelled() && needs.build.result == 'success' &&
+                (needs.release.result == 'success' ||
+                 (needs.release.result == 'skipped' && inputs.do-ego-upload)) }}
+        runs-on: ubuntu-latest
+        permissions: {}
+        steps:
+            - name: Download build artifact
+              uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+              with:
+                  name: ${{ env.ARTIFACT_NAME }}
+
+            - name: Upload to EGO
+              uses: fire-man-x/gnome-shell-extension-uploader@6e6c1e39b0eafe3269a272b92e0b04b3f7165555 # v2
+              with:
+                  gnome_username: ${{ secrets.EGO_USERNAME }}
+                  gnome_password: ${{ secrets.EGO_PASSWORD }}
+                  extension_zip_file: ${{ env.EXTENSION_ZIP }}

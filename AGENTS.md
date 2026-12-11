@@ -11,7 +11,16 @@ unrelated user changes.
 ## Repository layout
 
 - `README.md` is the public GitHub profile README. Keep it concise and focused
-  on profile-facing content.
+  on profile-facing content; do not add tooling documentation to it.
+- `docs/` contains documentation for the tooling in this repository, such as
+  `docs/gnome-extension-release.md`.
+- `.github/workflows/gnome-extension-release.yml` is a reusable release
+  workflow (`on: workflow_call`) used by the GNOME Shell extension
+  repositories. Callers pin it by the full commit SHA of a SemVer tag
+  (`v1.0.0`, `v1.1.0`, ...), never `@main`; a change reaches them only after a
+  new tag is pushed and Renovate updates their pinned SHA.
+- `renovate.json` lets Renovate manage only GitHub Actions in this repository
+  (`enabledManagers: ["github-actions"]`).
 - `scripts/` contains standalone administration, installation, conversion,
   backup, and desktop helper scripts. They target different environments and
   may intentionally contain machine-specific paths.
@@ -129,6 +138,12 @@ could not be run:
 - Claude Code skill links: `scripts/skill_refresh_claude.sh` writes to
   `$HOME/.claude/skills`. Test real symlink creation only with `HOME` set to a
   temporary directory that contains a test `.agents/skills` tree.
+- GitHub workflows: run `actionlint` on changed workflow files. Keep
+  third-party actions pinned to full commit SHAs with a version comment, and
+  pass inputs and context values to `run:` steps through `env:` instead of
+  interpolating `${{ }}` into shell code. Removing or renaming an input or
+  secret of the reusable release workflow, or adding a required one, breaks
+  its callers and needs a new major tag; new optional inputs need a minor tag.
 - Renovate presets: parse changed files with `jq empty`; when Renovate tooling
   is available, validate presets with it as well. Changes to `default.json`
   apply to every preset that extends it, so check those presets too.
