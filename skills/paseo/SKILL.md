@@ -117,8 +117,7 @@ There is no `profile` parameter on `create_agent`. Materialize the selected prof
 - combine `provider` and `model` as the `provider/model` value for `create_agent.provider`
 - copy `modeId` to `settings.modeId`
 - copy `thinkingOptionId` to `settings.thinkingOptionId`
-- copy `systemPrompt` to `settings.systemPrompt`
-- copy `options` to `settings.features`
+- copy `featureValues` to `settings.features`
 
 Omit absent values. Do not remember a selected profile or infer drift later; a profile is only launch configuration.
 
