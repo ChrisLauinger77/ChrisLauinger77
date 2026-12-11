@@ -19,6 +19,9 @@ unrelated user changes.
   repositories. Callers pin it by the full commit SHA of a SemVer tag
   (`v1.0.0`, `v1.1.0`, ...), never `@main`; a change reaches them only after a
   new tag is pushed and Renovate updates their pinned SHA.
+  `.github/workflows/tag-gnome-extension-release.yml` pushes the patch or minor
+  tag automatically when a change to it lands on `main`, based on the
+  Conventional Commit subject; breaking changes are tagged by hand.
 - `renovate.json` lets Renovate manage only GitHub Actions in this repository
   (`enabledManagers: ["github-actions"]`).
 - `scripts/` contains standalone administration, installation, conversion,
@@ -143,7 +146,8 @@ could not be run:
   pass inputs and context values to `run:` steps through `env:` instead of
   interpolating `${{ }}` into shell code. Removing or renaming an input or
   secret of the reusable release workflow, or adding a required one, breaks
-  its callers and needs a new major tag; new optional inputs need a minor tag.
+  its callers: mark the commit `type!:` and push the new major tag by hand.
+  New optional inputs are `feat:` (minor); other changes get a patch tag.
 - Renovate presets: parse changed files with `jq empty`; when Renovate tooling
   is available, validate presets with it as well. Changes to `default.json`
   apply to every preset that extends it, so check those presets too.
