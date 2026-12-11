@@ -21,7 +21,8 @@ unrelated user changes.
   new tag is pushed and Renovate updates their pinned SHA.
   `.github/workflows/tag-gnome-extension-release.yml` pushes the patch or minor
   tag automatically when a change to it lands on `main`, based on the
-  Conventional Commit subject; breaking changes are tagged by hand.
+  Conventional Commits that changed it since the last tag; breaking changes
+  are tagged by hand.
 - `renovate.json` lets Renovate manage only GitHub Actions in this repository
   (`enabledManagers: ["github-actions"]`).
 - `scripts/` contains standalone administration, installation, conversion,

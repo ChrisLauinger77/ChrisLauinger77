@@ -47,14 +47,19 @@ release age delay.
 
 [`.github/workflows/tag-gnome-extension-release.yml`](../.github/workflows/tag-gnome-extension-release.yml)
 creates that tag on every push to `main` that changes
-`gnome-extension-release.yml`. It reads the Conventional Commit subject of the
-pushed commit, so squash-merge PRs with a conventional title:
+`gnome-extension-release.yml`. It reads the Conventional Commit messages of
+all commits since the last `vMAJOR.MINOR.PATCH` tag that changed the reusable
+workflow, so squash-merge PRs with a conventional title:
 
-| Commit subject | Tag |
+| Commits since the last tag | Tag |
 | --- | --- |
-| `feat: ...` / `feat(scope): ...` | next minor, e.g. `v1.0.1` → `v1.1.0` |
-| `type!: ...` or a `BREAKING CHANGE:` footer | none: push the new major tag by hand |
-| anything else, e.g. Renovate's `chore(deps): ...` | next patch, e.g. `v1.0.1` → `v1.0.2` |
+| any `type!: ...` or `BREAKING CHANGE:` footer | none: push the new major tag by hand |
+| otherwise any `feat: ...` / `feat(scope): ...` | next minor, e.g. `v1.0.1` → `v1.1.0` |
+| otherwise, e.g. only Renovate's `chore(deps): ...` | next patch, e.g. `v1.0.1` → `v1.0.2` |
+
+Because the whole range counts, a bump stays correct when GitHub replaces a
+pending run or one push carries several commits, and automatic tagging stays
+paused after a breaking change until the major tag exists.
 
 A commit that already carries a `v*` tag is skipped. Removing or renaming an
 input or secret, or adding a required one, is a breaking change. For a major
