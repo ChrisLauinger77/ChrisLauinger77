@@ -39,8 +39,29 @@ jobs:
             EGO_PASSWORD: ${{ secrets.EGO_PASSWORD }}
 ```
 
-Renovate keeps the pinned SHA up to date through the `gnome-extensions` preset.
+## Versioning
 
- <!--
- **ChrisLauinger77/ChrisLauinger77** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
- 
+Callers only receive a change after a new `vMAJOR.MINOR.PATCH` tag exists;
+Renovate then proposes the new SHA in each extension repository without a
+release age delay.
+
+[`.github/workflows/tag-gnome-extension-release.yml`](../.github/workflows/tag-gnome-extension-release.yml)
+creates that tag on every push to `main` that changes
+`gnome-extension-release.yml`. It reads the Conventional Commit subject of the
+pushed commit, so squash-merge PRs with a conventional title:
+
+| Commit subject | Tag |
+| --- | --- |
+| `feat: ...` / `feat(scope): ...` | next minor, e.g. `v1.0.1` → `v1.1.0` |
+| `type!: ...` or a `BREAKING CHANGE:` footer | none: push the new major tag by hand |
+| anything else, e.g. Renovate's `chore(deps): ...` | next patch, e.g. `v1.0.1` → `v1.0.2` |
+
+A commit that already carries a `v*` tag is skipped. Removing or renaming an
+input or secret, or adding a required one, is a breaking change. For a major
+release, tag the merge commit yourself:
+
+```sh
+git pull --ff-only
+git tag v2.0.0
+git push origin refs/tags/v2.0.0
+```
