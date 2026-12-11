@@ -1,0 +1,93 @@
+name: Tag GNOME Extension Release Workflow
+
+# Tags changes to the reusable release workflow on main, so Renovate can offer
+# the new version to the extension repositories that pin it by SHA.
+# The bump comes from every commit since the last vMAJOR.MINOR.PATCH tag that
+# changed the reusable workflow, read as Conventional Commits:
+#   any type!: / BREAKING CHANGE -> no tag; push the new major tag by hand
+#   otherwise any feat           -> minor (v1.0.1 -> v1.1.0)
+#   otherwise                    -> patch (v1.0.1 -> v1.0.2)
+# Looking at the whole range keeps a bump correct when GitHub replaces a
+# pending run or one push carries several commits.
+# Documentation: docs/gnome-extension-release.md
+
+on:
+    push:
+        branches:
+            - "main"
+        paths:
+            - ".github/workflows/gnome-extension-release.yml"
+
+permissions:
+    contents: read
+
+concurrency:
+    group: "tag-gnome-extension-release"
+    cancel-in-progress: false
+
+env:
+    RELEASE_WORKFLOW: ".github/workflows/gnome-extension-release.yml"
+
+jobs:
+    tag:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Create release workflow tag
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  set -euo pipefail
+
+                  existing=$(git tag --points-at "$GITHUB_SHA" --list "v*")
+                  if [[ -n "$existing" ]]; then
+                    echo "$GITHUB_SHA is already tagged as $existing."
+                    exit 0
+                  fi
+
+                  latest=$(git tag --merged "$GITHUB_SHA" --list "v*" | grep -E "^v[0-9]+\.[0-9]+\.[0-9]+$" | sort -V | tail -n 1 || true)
+                  if [[ -z "$latest" ]]; then
+                    echo "::error::No vMAJOR.MINOR.PATCH tag found; push the first tag by hand."
+                    exit 1
+                  fi
+
+                  commits=$(git rev-list "$latest..$GITHUB_SHA" -- "$RELEASE_WORKFLOW")
+                  if [[ -z "$commits" ]]; then
+                    echo "No change to $RELEASE_WORKFLOW since $latest."
+                    exit 0
+                  fi
+
+                  breaking_re='^[a-z]+(\([^)]*\))?!:'
+                  feat_re='^feat(\([^)]*\))?:'
+                  bump="patch"
+                  while read -r commit; do
+                    message=$(git log -1 --format=%B "$commit")
+                    subject=${message%%$'\n'*}
+                    echo "$commit $subject"
+                    if [[ "$subject" =~ $breaking_re ]] || grep -q "^BREAKING[ -]CHANGE:" <<<"$message"; then
+                      echo "::notice::Breaking change in $commit since $latest: push the new major tag by hand."
+                      exit 0
+                    fi
+                    if [[ "$subject" =~ $feat_re ]]; then
+                      bump="minor"
+                    fi
+                  done <<<"$commits"
+
+                  IFS=. read -r major minor patch <<<"${latest#v}"
+                  if [[ "$bump" == "minor" ]]; then
+                    next="v$major.$((minor + 1)).0"
+                  else
+                    next="v$major.$minor.$((patch + 1))"
+                  fi
+
+                  gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+                    -f "ref=refs/tags/$next" \
+                    -f "sha=$GITHUB_SHA" >/dev/null
+                  echo "::notice::Tagged $GITHUB_SHA as $next ($bump bump since $latest)."
