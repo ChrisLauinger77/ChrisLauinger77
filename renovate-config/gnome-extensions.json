@@ -6,6 +6,12 @@
       "description": "Leave in-range npm updates to lock file maintenance",
       "matchManagers": ["npm"],
       "rangeStrategy": "replace"
+    },
+    {
+      "description": "Own reusable release workflow does not need a release age delay",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["ChrisLauinger77/ChrisLauinger77"],
+      "minimumReleaseAge": null
     }
   ]
 }
