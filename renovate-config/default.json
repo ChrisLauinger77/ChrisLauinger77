@@ -11,11 +11,11 @@
   "prHourlyLimit": 0,
   "prConcurrentLimit": 5,
   "timezone": "Europe/Berlin",
-  "schedule": ["* * * * 6"],
+  "schedule": ["* * 1-7,15-21 * 6"],
   "minimumReleaseAge": "3 days",
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["* * 1-7 * 6"]
+    "schedule": ["* * 1-7,15-21 * 6"]
   },
   "packageRules": [
     {
