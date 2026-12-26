@@ -33,7 +33,7 @@ for dependency in gh jq; do
   fi
 done
 
-# Expliziter Host und keine interaktiven Rückfragen im Batch.
+# Use github.com explicitly and disable interactive prompts.
 export GH_PROMPT_DISABLED=1
 gh auth status --hostname github.com
 
@@ -85,7 +85,7 @@ for repo in $repos; do
     continue
   fi
 
-  # Alle offenen PRs dieses Repos abfragen und erst dann den Bot filtern.
+  # Fetch all open PRs for this repository, then filter for the Renovate bot.
   pages=$(rest --paginate "repos/$repo/pulls?state=open&per_page=100")
   candidates=$(jq -rs '
     if length > 0 and all(.[]; type == "array") then
@@ -111,7 +111,7 @@ for repo in $repos; do
         | $head.statusCheckRollup.contexts as $checks
         | ($checks.checkRunCountsByState // []) as $runs
         | ($checks.statusContextCountsByState // []) as $statuses
-        # GitHub liefert auch Zustände mit Zähler null.
+        # GitHub also returns states with zero counts.
         | [$runs[] | select(.count > 0) | .state
                    | select(. != "SUCCESS" and . != "NEUTRAL" and . != "SKIPPED")] as $blockedRuns
         | [$statuses[] | select(.count > 0) | .state
@@ -155,7 +155,7 @@ for repo in $repos; do
       continue
     fi
 
-    # GitHub akzeptiert den Merge nur bei passender Head-SHA.
+    # GitHub accepts the merge only if the head SHA matches.
     if result=$(rest --method PUT "repos/$repo/pulls/$number/merge" \
          -f merge_method=squash -f sha="$sha") &&
        merged_sha=$(jq -er 'select(.merged == true)

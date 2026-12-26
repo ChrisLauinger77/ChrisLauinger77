@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# link-skills.sh – eigene Skills für Claude Code verfügbar machen
+# Link personal skills so Claude Code can use them
 set -eu
 
 target="$HOME/.claude/skills"

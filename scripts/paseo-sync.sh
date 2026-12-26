@@ -15,7 +15,7 @@ command -v paseo >/dev/null || {
     exit 1
 }
 
-# Einmal die installierten Plugin-IDs einlesen
+# Read the installed plugin IDs once
 if ! installed=$(paseo plugin ls --quiet); then
     echo "Fehler: Installierte Plugins konnten nicht abgefragt werden." >&2
     exit 1

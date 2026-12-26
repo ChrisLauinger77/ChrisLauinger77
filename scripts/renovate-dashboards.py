@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Fasst alle offenen Renovate Dependency Dashboards repo-übergreifend zusammen.
+"""Summarize all open Renovate Dependency Dashboards across repositories.
 
-Nutzt die GitHub-CLI (gh) zur Authentifizierung und holt alle Dashboards
-mit einer GraphQL-Suche.
+Authenticate with the GitHub CLI (gh) and fetch the dashboards using
+a GraphQL search.
 
-Beispiele:
-  renovate-dashboards                       # eigene Repos
-  renovate-dashboards -o meine-org -o ich   # mehrere Owner/Orgs
-  renovate-dashboards --details             # zusätzlich alle Einträge auflisten
-  renovate-dashboards --markdown            # Markdown-Tabelle mit Links
-  renovate-dashboards --json                # Rohdaten als JSON
+Examples:
+  renovate-dashboards                       # your own repositories
+  renovate-dashboards -o my-org -o my-user   # multiple users or organizations
+  renovate-dashboards --details             # also list every entry
+  renovate-dashboards --markdown            # Markdown table with links
+  renovate-dashboards --json                # raw data as JSON
 """
 
 import argparse
