@@ -3,10 +3,6 @@
     "extends": [
         "github>ChrisLauinger77/ChrisLauinger77//renovate-config/default"
     ],
-    "lockFileMaintenance": {
-        "enabled": true,
-        "schedule": ["* * 10 * *"]
-    },
     "packageRules": [
         {
             "description": "Group compatible frontend dependency updates",
